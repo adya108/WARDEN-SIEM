@@ -1,0 +1,51 @@
+# ==============================================================================
+# WARDEN SIEM - Splunk Search Processing Language (SPL) Library
+# Index: windows_security
+# Sourcetypes: WinEventLog:Security, XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
+# ==============================================================================
+
+# 1. Brute-Force Login Attempts (Event ID 4625)
+index=windows_security sourcetype="WinEventLog:Security" EventCode=4625
+| stats count min(_time) as first_seen max(_time) as last_seen values(TargetUserName) as users by IpAddress, host
+| where count >= 5
+| sort -count
+
+# 2. Multiple Failed Authentication Attempts (4625 / 4771 / 4776)
+index=windows_security sourcetype="WinEventLog:Security" (EventCode=4625 OR EventCode=4771 OR EventCode=4776)
+| bucket _time span=10m
+| stats count values(IpAddress) as src_ips values(EventCode) as event_ids by _time, TargetUserName, host
+| where count >= 4
+
+# 3. Suspicious PowerShell Execution (4104 / 4688 / Sysmon Event ID 1)
+index=windows_security (EventCode=4104 OR EventCode=4688 OR (sourcetype="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1))
+| search (powershell OR pwsh) AND ("-enc" OR "-EncodedCommand" OR "IEX" OR "Invoke-Expression" OR "DownloadString" OR "FromBase64String" OR "-w hidden")
+| table _time host User Image ParentImage CommandLine ScriptBlockText
+
+# 4. Privilege Escalation Indicators (4672 / 4728 / 4732 / Sysmon Event ID 10)
+index=windows_security (
+    EventCode=4728 OR EventCode=4732 OR
+    (EventCode=4672 NOT TargetUserName IN ("SYSTEM","LOCAL SERVICE","NETWORK SERVICE")) OR
+    (sourcetype="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=10 TargetImage="*lsass.exe")
+)
+| table _time host EventCode TargetUserName SubjectUserName GroupName SourceImage TargetImage
+
+# 5. Unauthorized Account Creation (Event ID 4720)
+index=windows_security sourcetype="WinEventLog:Security" EventCode=4720
+| table _time host SubjectUserName TargetUserName EventCode
+| sort -_time
+
+# 6. Suspicious User Login Activity (Event ID 4624)
+index=windows_security sourcetype="WinEventLog:Security" EventCode=4624 LogonType IN (3, 10)
+| where NOT cidrmatch("10.0.0.0/8", IpAddress) AND NOT cidrmatch("192.168.0.0/16", IpAddress)
+| table _time host TargetUserName IpAddress LogonType
+
+# 7. Repeated Authentication Failures Followed by Success (4625 -> 4624)
+index=windows_security sourcetype="WinEventLog:Security" (EventCode=4625 OR EventCode=4624)
+| transaction TargetUserName IpAddress maxspan=15m startswith=(EventCode=4625) endswith=(EventCode=4624)
+| eval fail_count=mvcount(mvfilter(match(EventCode,"4625")))
+| where fail_count >= 3
+| table _time host TargetUserName IpAddress fail_count duration
+
+# 8. SOC Dashboard: Hourly Event Volume & Failed Logons Trend
+index=windows_security earliest=-24h
+| timechart span=1h count as total_events count(eval(EventCode=4625)) as failed_logins count(eval(EventCode=4624)) as successful_logins

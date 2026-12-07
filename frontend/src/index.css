@@ -1,0 +1,59 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #050811;
+    background-image:
+      radial-gradient(circle at 15% 15%, rgba(0, 240, 255, 0.06), transparent 35%),
+      radial-gradient(circle at 85% 10%, rgba(59, 130, 246, 0.08), transparent 40%),
+      linear-gradient(rgba(26, 39, 68, 0.16) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(26, 39, 68, 0.16) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    background-attachment: fixed;
+  }
+}
+
+/* Custom sleek cyberpunk scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #070b17;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1e2d4d;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #00f0ff80;
+}
+
+.cyber-panel {
+  @apply bg-[#0a1020]/90 border border-[#1a2744] rounded-xl backdrop-blur-md;
+}
+
+.cyber-card {
+  @apply bg-[#0e1629]/90 border border-[#1d2d4e] rounded-xl transition-all duration-200;
+}
+
+.cyber-card:hover {
+  @apply border-cyan-500/40 shadow-neon;
+}
+
+.cyber-input {
+  @apply bg-[#070c18] border border-[#1e2d4d] rounded-lg px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/40;
+}
+
+.cyber-btn-primary {
+  @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-semibold text-sm transition-all shadow-neon disabled:opacity-50 disabled:cursor-not-allowed;
+}
+
+.cyber-btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg bg-[#111b33] hover:bg-[#172445] border border-[#24365f] hover:border-cyan-500/40 text-slate-200 text-sm font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed;
+}
